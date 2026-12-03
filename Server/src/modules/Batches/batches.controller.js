@@ -37,13 +37,14 @@ export const getBatchById = asyncHandler(async (req, res) => {
 
 export const getAllBatches = asyncHandler(async (req, res) => {
   const result = await batchesService.getAll(req.query);
+  const pageSize = Number(req.query.pageSize ?? 50);
   const payload = {
     items: result.data,
     pagination: {
       page: Number(req.query.page ?? 1),
-      pageSize: Number(req.query.pageSize ?? 20),
+      pageSize,
       total: result.count,
-      totalPages: Math.ceil(result.count / Number(req.query.pageSize ?? 20)),
+      totalPages: Math.ceil(result.count / pageSize),
     },
     stats: result.stats,
   };

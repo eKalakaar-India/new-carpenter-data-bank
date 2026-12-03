@@ -638,20 +638,12 @@ class DashboardService {
     const participantRows = batches.flatMap((batch) =>
       (batch.participants || []).map((p, idx) => ({
         'Sr. No': idx + 1,
-        'System ID': p.id || 'N/A',
-        'Batch No': batch.batch_id || 'N/A',
-        'Participant Name': p.full_name || 'N/A',
+        'Participant Full Name': p.full_name || 'N/A',
         'Phone': p.mobile_no || 'N/A',
-        'Email': p.email || 'N/A',
-        'Gender': p.gender || 'N/A',
-        'Trained': p.has_trained ? 'Yes' : 'No',
-        'Insurance': p.has_insurance ? 'Yes' : 'No',
-        'Certificate': p.has_certificate ? 'Yes' : 'No',
         'State': batch.state || 'N/A',
         'District': batch.district || 'N/A',
-        'Training Date': batch.workshop_date
-          ? new Date(batch.workshop_date).toLocaleDateString('en-IN')
-          : 'N/A',
+        'Insurance Niva': p?.insurance_link_niva,
+        'Insurance Msawasth': p?.insurance_link_msawasth
       }))
     );
     const monthWiseData = this.buildMonthWiseBatchData(

@@ -29,6 +29,32 @@ import MonthMultiSelect from "../Component/MonthMultiSelect";
 import statesData from "../constants/StateDistrictData.json";
 
 
+// Batch status -> label + tag colours (dot, background, text, border)
+const BATCH_STATUS_OPTIONS = [
+  { value: 'PLANNED',   label: 'Planned',   dot: 'bg-sky-500',     tag: 'bg-sky-50 text-sky-700 border-sky-200' },
+  { value: 'ONGOING',   label: 'Ongoing',   dot: 'bg-amber-500',   tag: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { value: 'COMPLETED', label: 'Completed', dot: 'bg-emerald-500', tag: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'CANCELLED', label: 'Cancelled', dot: 'bg-rose-500',    tag: 'bg-rose-50 text-rose-700 border-rose-200' },
+];
+
+function BatchStatusTag({ status }) {
+  const key = String(status || '').trim().toUpperCase();
+  const opt = BATCH_STATUS_OPTIONS.find((o) => o.value === key);
+  if (!opt) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+        {status || '-'}
+      </span>
+    );
+  }
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${opt.tag}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${opt.dot}`} />
+      {opt.label}
+    </span>
+  );
+}
+
 export default function Records() {
   const { 
     records, 
@@ -237,8 +263,12 @@ export default function Records() {
   }, [batchTable, resolvedBatchImages, resolveStorageFileUrl]);
 
   useEffect(() => {
+    // Skip if the term hasn't actually changed (e.g. on first render, where
+    // the mount effect above already fetches page 1).
+    if (searchVal.trim() === (useVaultStore.getState().filters.search || '').trim()) return;
+
     const delayDebounceFn = setTimeout(() => {
-      setFilters({ search: searchVal });
+      setFilters({ search: searchVal.trim() });
       fetchBatches(1);
     }, 400);
 
@@ -465,7 +495,7 @@ export default function Records() {
               type="text"
               value={searchVal}
               onChange={(e) => setSearchVal(e.target.value)}
-              placeholder="Global search by Name, Mobile no, aadhaar no, "
+              placeholder="Search by Batch ID, Trainer name / phone, Mobiliser name, State, District, Location"
               className="w-full pl-10 pr-4 py-2.5 bg-[#F5F7FA] border border-[#DDE3EA] focus:border-[var(--accent-primary)]/65 rounded-xl text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)]/20"
             />
           </div>
@@ -646,6 +676,41 @@ export default function Records() {
           )}
         </div>
 
+        {/* Batch Status Filter */}
+        <div className="flex flex-col">
+          <label className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mb-2">Batch Status</label>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleFilterChange('batchStatus', '')}
+              className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                !filters.batchStatus
+                  ? 'bg-[var(--accent-glow)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  : 'bg-[#F5F7FA] text-slate-600 border-[#DDE3EA] hover:bg-[#ECEFF4]'
+              }`}
+            >
+              All
+            </button>
+            {BATCH_STATUS_OPTIONS.map((opt) => {
+              const active = filters.batchStatus === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleFilterChange('batchStatus', active ? '' : opt.value)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${
+                    active ? `${opt.tag} shadow-sm` : 'bg-[#F5F7FA] text-slate-600 border-[#DDE3EA] hover:bg-[#ECEFF4]'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${opt.dot}`} />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Workshop Months Multi-select Filter */}
         <MonthMultiSelect
           label="Workshop Months"
@@ -658,7 +723,7 @@ export default function Records() {
             onClick={() => {
               clearTimeout(monthsFetchTimer.current);
               setSearchVal('');
-              setFilters({ category: '', state: '', district:'', batchMonths: [] });
+              setFilters({ search: '', category: '', state: '', district:'', batchMonths: [], batchStatus: '' });
               fetchBatches(1);
             }}
             className="w-full py-2.5 bg-[#E8ECF2] hover:bg-[#DDE3EA] text-xs text-[var(--accent-primary)] hover:text-red-750 border border-[#DDE3EA] rounded-lg transition-colors font-bold shadow-sm"
@@ -778,14 +843,14 @@ export default function Records() {
                         className="rounded border-[#DDE3EA] bg-white text-[var(--accent-primary)] focus:ring-[var(--accent-primary)]/20 h-4 w-4"
                       />
                     </td>
-                    <td className="font-semibold text-[var(--accent-primary)]">{index + 1 || '-'}</td>
+                    <td className="font-semibold text-[var(--accent-primary)]">{(pagination.page - 1) * pagination.limit + index + 1}</td>
                     <td className="text-xs text-slate-600">{rec.batch_id}</td>
                     <td className="text-xs text-slate-600">{rec.total_participants}</td>
                     <td className="text-xs text-slate-600">{rec.id}</td>
                     <td className="font-serif font-bold text-slate-900 text-sm">{rec.trainer_name || '-'}</td>
                     <td className="font-serif font-bold text-slate-900 text-sm">{rec?.trainer_phoneno || '-'}</td>
                     <td className="text-xs text-slate-700">{formatDate(rec.workshop_date)|| '-'}</td>
-                    <td className={`text-xs text-slate-700 ${rec.status === 'COMPLETED' ? 'text-green-500' : 'text-red-500'}`}>{rec.status|| '-'}</td>
+                    <td className="text-xs"><BatchStatusTag status={rec.status} /></td>
                     <td className="text-xs text-slate-700">
                       {Array.isArray(rec?.batch_img) && rec.batch_img.length > 0 ? (
                         (() => {

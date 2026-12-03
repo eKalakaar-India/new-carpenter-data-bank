@@ -7,6 +7,8 @@ import { generateBatchId } from '../../utils/generateBatchId.js';
 import * as GalleryService from '../gallery/gallery.service.js'
 import { parseMonths } from '../../utils/monthFilter.js';
 
+const BATCH_STATUSES = ['PLANNED', 'ONGOING', 'COMPLETED', 'CANCELLED'];
+
 
 class BatchService{
     constructor(){
@@ -95,26 +97,30 @@ class BatchService{
 
     async getAll(query = {}) {
         const page = Number(query.page ?? 1);
-        const pageSize = Number(query.pageSize ?? 20);
+        const pageSize = Number(query.pageSize ?? 50);
         const filters = {};
 
         if (query.state) filters.state = query.state;
         if (query.district) filters.district = query.district;
+        if (query.status && BATCH_STATUSES.includes(String(query.status).toUpperCase())) {
+            filters.status = String(query.status).toUpperCase();
+        }
         // if (query.trade) filters.trade = query.trade;
         if (query.training_status) filters.training_status = query.training_status;
         if (query.insurance_status) filters.insurance_status = query.insurance_status;
 
         const months = parseMonths(query.months);
+        const searchFilter = await this.repository.buildSearchFilter(query.search);
 
         const [list, stats] = await Promise.all([
             this.repository.findAll(filters, {
                 page,
                 pageSize,
-                search: query.search,
+                searchFilter,
                 sort: query.sort,
                 months,
             }),
-            this.repository.getStats(filters, { search: query.search, months }),
+            this.repository.getStats(filters, { searchFilter, months }),
         ]);
 
         return { ...list, stats };

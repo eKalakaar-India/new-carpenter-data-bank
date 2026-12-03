@@ -25,6 +25,8 @@ if (cachedToken) {
 
 // Query params for GET /api/carpenters - shared by the paged table fetch and
 // the "export all filtered records" fetch so both always apply the same filters.
+const BATCHES_PAGE_SIZE = 50;
+
 function buildRecordsQueryParams(activeFilters, page, pageSize) {
   const params = {
     page,
@@ -67,6 +69,7 @@ export const useVaultStore = create((set, get) => ({
     insuranceClaim: 'All',
     months: [],        // Records page: enrollment months (YYYY-MM)
     batchMonths: [],   // Batches page: workshop months (YYYY-MM)
+    batchStatus: '',   // Batches page: PLANNED | ONGOING | COMPLETED | CANCELLED
     sortBy: 'srNo',
     sortOrder: 'asc'
   },
@@ -239,11 +242,12 @@ export const useVaultStore = create((set, get) => ({
       const response = await axios.get('/api/batches', {
         params: {
           page,
-          pageSize: activeFilters.limit || 20,
+          pageSize: BATCHES_PAGE_SIZE,
           search: activeFilters.search,
           category: activeFilters.category,
           state: activeFilters.state,
           district:activeFilters.district,
+          status: activeFilters.batchStatus || undefined,
           months: batchMonths.length ? batchMonths.join(',') : undefined,
           // sort: activeFilters.sortBy ? `${activeFilters.sortBy},${activeFilters.sortOrder}` : undefined,
         }
@@ -261,7 +265,7 @@ export const useVaultStore = create((set, get) => ({
         pagination: {
           total: paginationData.total ?? items.length,
           page: paginationData.page ?? page,
-          limit: paginationData.pageSize ?? activeFilters.limit ?? 20,
+          limit: paginationData.pageSize ?? BATCHES_PAGE_SIZE,
           totalPages: paginationData.totalPages ?? 1,
         },
         aggregates: payload?.aggregates ?? { categories: [], states: [] },

@@ -135,18 +135,12 @@ export async function generateExcelReport(batchData, fy = 'all', participantData
     const participantSheet = XLSX.utils.json_to_sheet(participantData);
     participantSheet['!cols'] = [
       { wch: 8 },  // Sr. No
-      { wch: 15 }, // Batch No
-      { wch: 15 }, // Batch No
       { wch: 28 }, // Participant Name
       { wch: 15 }, // Phone
-      { wch: 28 }, // Email
-      { wch: 10 }, // Gender
-      { wch: 10 }, // Trained
-      { wch: 10 }, // Insurance
-      { wch: 10 }, // Certificate
       { wch: 14 }, // State
       { wch: 14 }, // District
-      { wch: 14 }, // Training Date
+      { wch: 10 }, // Insurance: NIVA
+      { wch: 10 }, // Inasurance: Msawasth
     ];
 
     if (participantData.length > 0) {
