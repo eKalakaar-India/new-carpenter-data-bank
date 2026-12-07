@@ -139,6 +139,7 @@ export async function generateExcelReport(batchData, fy = 'all', participantData
       { wch: 15 }, // Phone
       { wch: 14 }, // State
       { wch: 14 }, // District
+      { wch: 14 }, // App Installed
       { wch: 10 }, // Insurance: NIVA
       { wch: 10 }, // Inasurance: Msawasth
     ];

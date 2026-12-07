@@ -580,6 +580,9 @@ class DashboardService {
           has_trained,
           has_insurance,
           has_certificate,
+          has_installed,
+          insurance_link_niva,
+          insurance_link_msawasth,
           created_at
         )
       `)
@@ -642,6 +645,7 @@ class DashboardService {
         'Phone': p.mobile_no || 'N/A',
         'State': batch.state || 'N/A',
         'District': batch.district || 'N/A',
+        'App Installed': this.isAppInstalled(p) ? 'Yes' : 'No',
         'Insurance Niva': p?.insurance_link_niva,
         'Insurance Msawasth': p?.insurance_link_msawasth
       }))

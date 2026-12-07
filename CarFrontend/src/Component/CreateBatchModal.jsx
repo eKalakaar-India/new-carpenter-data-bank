@@ -3,6 +3,12 @@ import { useState, useEffect, useMemo } from "react";
 import { X } from "lucide-react";
 import { useVaultStore } from "../store/vaultStore";
 import MediaDropzone from "./MediaDropzone";
+// Same state/district dataset the Batches page filters use
+import statesData from "../constants/StateDistrictData.json";
+
+const INDIAN_STATES = statesData.states.map((item) => item.state);
+const getDistricts = (state) =>
+  statesData.states.find((item) => item.state === state)?.districts || [];
 
 // Must match Server/src/middlewares/uploadVideo.middleware.js
 const MAX_IMAGES = 2;
@@ -99,7 +105,24 @@ useEffect(() => {
   const videoPreview = useMemo(() => (newVideo ? URL.createObjectURL(newVideo) : null), [newVideo]);
   useEffect(() => () => videoPreview && URL.revokeObjectURL(videoPreview), [videoPreview]);
 
+  // Districts for the chosen state. Older batches may hold a state/district
+  // typed by hand that isn't in the list, so keep that value selectable.
+  const stateOptions = useMemo(
+    () => (formData.state && !INDIAN_STATES.includes(formData.state) ? [formData.state, ...INDIAN_STATES] : INDIAN_STATES),
+    [formData.state]
+  );
+  const districtOptions = useMemo(() => {
+    const list = getDistricts(formData.state);
+    return formData.district && !list.includes(formData.district) ? [formData.district, ...list] : list;
+  }, [formData.state, formData.district]);
+
   if (!isOpen) return null;
+
+  const handleStateChange = (e) => {
+    const state = e.target.value;
+    // A new state invalidates the previously picked district
+    setFormData((prev) => ({ ...prev, state, district: prev.state === state ? prev.district : "" }));
+  };
 
   const handleChange = (e) => {
     console.log(`Field ${e.target.name} changed to:`, e.target.value);
@@ -329,16 +352,21 @@ useEffect(() => {
                 State
               </label>
 
-              <input
-                type="text"
+              <select
                 name="state"
                 value={formData.state}
-                onChange={handleChange}
-                placeholder="State"
+                onChange={handleStateChange}
                 className="w-full rounded-lg border px-3 py-2"
                 disabled={initialData && initialData.state}
                 required
-              />
+              >
+                <option value="">Select State</option>
+                {stateOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* District */}
@@ -348,16 +376,23 @@ useEffect(() => {
                 District
               </label>
 
-              <input
-                type="text"
+              <select
                 name="district"
                 value={formData.district}
                 onChange={handleChange}
-                placeholder="District"
-                className="w-full rounded-lg border px-3 py-2"
-                disabled ={initialData && initialData.district}
+                className="w-full rounded-lg border px-3 py-2 disabled:bg-gray-50 disabled:text-gray-500"
+                disabled={!formData.state || (initialData && initialData.district)}
                 required
-              />
+              >
+                <option value="">
+                  {formData.state ? "Select District" : "Select a state first"}
+                </option>
+                {districtOptions.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* City */}
